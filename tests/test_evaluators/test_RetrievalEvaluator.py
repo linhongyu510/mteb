@@ -104,23 +104,24 @@ class TestRetrievalEvaluator:
         assert recall == expected_metrics["recall"]
         assert precision == expected_metrics["precision"]
 
+    # Expected nAUC values average all possible orders within confidence ties.
     @pytest.mark.parametrize(
         ("ignore_identical_ids", "expected_naucs"),
         [
             (
                 True,
                 {
-                    "nAUC_NDCG@3_max": 0.50843,
+                    "nAUC_NDCG@3_max": 0.5574795667998454,
                     "nAUC_NDCG@3_std": 0.18322,
-                    "nAUC_NDCG@3_diff1": 0.21416,
+                    "nAUC_NDCG@3_diff1": 0.19868994992693612,
                 },
             ),
             (
                 False,
                 {
-                    "nAUC_NDCG@3_max": 0.8368244286523474,
+                    "nAUC_NDCG@3_max": 0.8937667028858527,
                     "nAUC_NDCG@3_std": 0.9125701917627439,
-                    "nAUC_NDCG@3_diff1": 0.950708977119359,
+                    "nAUC_NDCG@3_diff1": 0.9316395844410514,
                 },
             ),
         ],

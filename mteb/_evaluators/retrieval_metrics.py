@@ -312,6 +312,9 @@ def nauc(
     4. Computes the area under the three curves
     5. Finally scales the raw AUC between the oracle and the flat AUCs to get normalized AUC
 
+    Tied confidence scores use the expected metric under random tie-breaking,
+    so query ordering does not determine which tied instances are retained.
+
     Args:
         conf_scores: Instance confidence scores used for abstention thresholding, with shape `(num_test_instances,)`
         metrics: Metric evaluations at instance-level (e.g.: average precision, NDCG...), with shape `(num_test_instances,)`
@@ -341,13 +344,22 @@ def nauc(
             conf_scores_argsort = np.argsort(conf_scores)
         else:
             conf_scores_argsort = np.argsort(conf_scores, stable=True)
+        sorted_metrics = metrics[conf_scores_argsort]
+        _, starts, counts = np.unique(
+            conf_scores[conf_scores_argsort], return_index=True, return_counts=True
+        )
+        if np.any(counts > 1):
+            # At a cutoff inside a tie, each member has the same probability of
+            # being retained. Its expected contribution is the group's mean.
+            group_means = np.add.reduceat(sorted_metrics, starts) / counts
+            sorted_metrics = np.repeat(group_means, counts)
         abst_curve = np.zeros(len(abstention_rates))
 
         for i, rate in enumerate(abstention_rates):
             num_instances_abst = min(
                 round(rate * conf_scores_argsort.shape[0]), len(conf_scores) - 1
             )
-            abst_curve[i] = metrics[conf_scores_argsort[num_instances_abst:]].mean()
+            abst_curve[i] = sorted_metrics[num_instances_abst:].mean()
 
         return abst_curve
 
